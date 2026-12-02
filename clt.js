@@ -26,7 +26,7 @@
 // 导出（Excel，3 个 sheet，调试模式与正式实验规则完全一致）：
 //   文件名：正式实验 = 实验日期_被试编号（YYYYMMDD_编号），
 //                      SS4 平均正确率 < 50% 时前面加 F；
-//           调试模式 = 1111.xlsx（固定，不加 F）
+//           调试模式 = 00000.xlsx（固定，不加 F）
 //   被试标识使用匿名编号，不要求姓名、身份证号或手机号码。
 //   Sheet2 实验数据：全部 trial 的 SetSize、正确按键、被试实际按键、反应时、是否正确
 //   Sheet3 实验结果：SS4 / SS6 各自的 Acc、平均 RT（正确试次）、K
@@ -97,7 +97,7 @@ let experimentPhase = 'setup';
 let currentNItems = 4; // 当前试次的 set size，用于键盘响应范围判断
 let lowAccBlockCount = 0;        // 正确率低于 50% 的 block 累计数（只统计，不终止实验）
 // 低正确率标记：set size = 4 的平均正确率低于 50% 时为 true，导出文件名最前面加 F。
-// 注意：实验本身不再因低正确率提前结束，永远跑完 4 个 block。
+// 注意：实验本身不再因低正确率提前结束，永远跑完 3 个 block。
 let ss4LowAccuracyFlag = false;
 
 // --- 实验参数（对应 CLT.m getPreferences） ---
@@ -204,7 +204,7 @@ function participantSeed(subjectID) {
 }
 
 function resolveParticipantID(group, code) {
-    if (group === '0') return '1111';
+    if (group === '0') return '00000';
     if (code) return PARTICIPANT_CODE_PATTERN.test(code) ? code : '';
     if (!automaticIdentity || automaticIdentity.group !== group) {
         automaticIdentity = { group, id: generateSubjectID(group) };
@@ -304,19 +304,19 @@ document.getElementById('start-btn').addEventListener('click', async () => {
         return;
     }
     if (subjectIDInput) subjectIDInput.value = p.subjectID;
-    p.rndSeed = p.subGroup === 0 ? 1111 : participantSeed(p.subjectID);
+    p.rndSeed = p.subGroup === 0 ? participantSeed('00000') : participantSeed(p.subjectID);
     p.saveLocal = true; // 保存到本地始终开启（复选框已隐藏，网页端数据库 + 本地均保存）
 
     p.debugMode = mergedSession ? !!mergedSession.debugMode : subGroupValue === '0';
     console.log(p.debugMode ? '[CLT] 调试模式：仅本地导出' : '[CLT] 正式模式');
 
-    // 调试模式跳过练习，运行 20 个正式试次，2 个 block × 10 次。
+    // 调试模式与正式实验保持相同的 3 block 结构，仅缩短为 24 个正式试次（每 block 8 trial）。
     // block 间正确率反馈和休息机制与正式实验一致；调试可提前按 SPACE 跳过倒计时。
-    runtimeNumBlocks = 4;
-    runtimeNumTrials = 20;
+    runtimeNumBlocks = prefs.numBlocks;
+    runtimeNumTrials = prefs.numTrials;
     if (p.debugMode) {
-        runtimeNumBlocks = 2;
-        runtimeNumTrials = 10;
+        runtimeNumBlocks = prefs.numBlocks;
+        runtimeNumTrials = 8;
         if (!mergedSession) {
             p.subjectID = '00000';
             p.rndSeed = participantSeed(p.subjectID);
